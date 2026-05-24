@@ -1,0 +1,20 @@
+# Rust source & build
+src/
+target/
+Cargo.toml
+Cargo.lock
+
+# Dev & CI
+.github/
+.claude/
+railway/
+
+# Internal files
+mcp_health_build_plan.md
+files.zip
+files2.zip
+2URL.PNG
+
+# Git
+.git/
+.gitignore

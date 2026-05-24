@@ -1,0 +1,24 @@
+[package]
+name        = "mcp-health"
+version     = "0.1.0"
+edition     = "2021"
+description = "MCP security scanner for developers"
+license     = "MIT"
+
+[[bin]]
+name = "mcp-health"
+path = "src/main.rs"
+
+[dependencies]
+tokio       = { version = "1", features = ["full"] }
+serde       = { version = "1", features = ["derive"] }
+serde_json  = "1"
+reqwest     = { version = "0.12", features = ["json", "native-tls"],
+                default-features = false }
+dirs        = "5"
+anyhow      = "1"
+
+[profile.release]
+strip   = true
+opt-level = 3
+lto     = true

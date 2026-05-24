@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - os: macos-x64
+            runner: macos-13
+            target: x86_64-apple-darwin
+            binary: mcp-health-macos-x64
+
+          - os: macos-arm64
+            runner: macos-14
+            target: aarch64-apple-darwin
+            binary: mcp-health-macos-arm64
+
+          - os: linux-x64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            binary: mcp-health-linux-x64
+
+          - os: windows-x64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            binary: mcp-health-windows-x64.exe
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install musl tools (Linux)
+        if: matrix.os == 'linux-x64'
+        run: sudo apt-get install -y musl-tools
+
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Rename binary (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          cp target/${{ matrix.target }}/release/mcp-health \
+             ${{ matrix.binary }}
+
+      - name: Rename binary (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cp target/${{ matrix.target }}/release/mcp-health.exe `
+             ${{ matrix.binary }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.binary }}
+          path: ${{ matrix.binary }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            mcp-health-macos-x64/mcp-health-macos-x64
+            mcp-health-macos-arm64/mcp-health-macos-arm64
+            mcp-health-linux-x64/mcp-health-linux-x64
+            mcp-health-windows-x64.exe/mcp-health-windows-x64.exe
+
+      - name: Publish to npm
+        run: |
+          echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
+          npm publish --access public
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

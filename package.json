@@ -1,0 +1,21 @@
+{
+  "name": "@mcpguard/mcp-health",
+  "version": "0.1.0",
+  "description": "Free MCP security scanner — finds risks in your AI agent setup",
+  "bin": {
+    "mcp-health": "./bin/mcp-health"
+  },
+  "scripts": {
+    "postinstall": "node scripts/install-binary.js"
+  },
+  "keywords": ["mcp", "security", "claude", "cursor", "ai-agents", "mcpguard"],
+  "author": "MCPGuard Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mcpguard/mcp-health"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
