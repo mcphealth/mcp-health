@@ -1,7 +1,7 @@
 mod scanner;
 use scanner::{config, analyzer, analyzer::RiskLevel, identity};
 
-const API_URL: &str = "https://YOUR_PROJECT.railway.app";
+const API_URL: &str = "https://mcp-health-backend-production.up.railway.app";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
