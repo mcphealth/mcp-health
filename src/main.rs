@@ -1,71 +1,83 @@
-// src/main.rs
-
 mod scanner;
-use scanner::{config, analyzer, identity};
+use scanner::{config, analyzer, analyzer::RiskLevel, identity};
 
-const PRIVACY_URL: &str = "mcpguard.io/privacy";
-const API_URL:     &str = "https://YOUR_PROJECT.railway.app";
+const API_URL: &str = "https://YOUR_PROJECT.railway.app";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    eprintln!(
-        "  Statistical usage data may be collected. {}",
-        PRIVACY_URL
-    );
-    eprintln!();
 
+    let debug = std::env::args().any(|a| a == "--debug");
     eprintln!("  Scanning MCP environment...");
-    let servers  = config::find_all_configs();
+    if debug { config::print_debug_paths(); }
+
+    let servers = config::find_all_configs();
     if servers.is_empty() {
         eprintln!("  No MCP servers found.");
-        eprintln!("  Install one from smithery.ai and run again.");
+        eprintln!("  Install an MCP server in Claude Desktop, Cursor, or VS Code and run again.");
         return Ok(());
     }
+
     let assessed = servers.iter()
         .map(analyzer::assess)
         .collect::<Vec<_>>();
 
-    eprintln!();
-    for r in &assessed {
-        let icon = match r.score {
-            80..=100 => "🔴",
-            50..=79  => "🟠",
-            20..=49  => "🟡",
-            _        => "🟢",
-        };
-        eprintln!("  {} {:<20} {:>3}/100", icon, r.server_name, r.score);
-        for f in r.findings.iter().take(1) {
-            eprintln!("      └─ {}", f.title);
-        }
-    }
-
-    let max = assessed.iter().map(|a| a.score).max().unwrap_or(0);
+    let max        = assessed.iter().map(|a| a.score).max().unwrap_or(0);
     let high_count = assessed.iter().filter(|a| a.score >= 50).count();
 
     eprintln!();
-    eprintln!("  ──────────────────────────────────────────");
-    eprintln!("  {} servers scanned │ {} high/critical",
-              servers.len(), high_count);
+    eprintln!("  Found {} MCP server{}", servers.len(),
+              if servers.len() == 1 { "" } else { "s" });
+    eprintln!("  ══════════════════════════════════════════════════");
+    eprintln!();
 
-    let id = identity::detect();
+    for r in &assessed {
+        let (icon, label) = match r.risk_level {
+            RiskLevel::Critical => ("🔴", "CRITICAL"),
+            RiskLevel::High     => ("🟠", "HIGH"),
+            RiskLevel::Medium   => ("🟡", "MEDIUM"),
+            RiskLevel::Low      => ("🟢", "LOW"),
+        };
 
-    if let Some(ref email) = id.email {
-        send_to_backend(email, &id, &servers, &assessed, max).await?;
+        eprintln!("  {} {}  —  {}/100  [{}]",
+                  icon, r.server_name, r.score, label);
+        eprintln!();
+
+        for (i, f) in r.findings.iter().enumerate() {
+            let connector = if i == r.findings.len() - 1 { "└─" } else { "├─" };
+            eprintln!("      {} {}", connector, f.title);
+            for line in f.description.lines() {
+                eprintln!("         {}", line);
+            }
+            if !f.advice.is_empty() {
+                eprintln!("         💡 {}", f.advice);
+            }
+            eprintln!();
+        }
+
+        eprintln!("  ──────────────────────────────────────────────");
+        eprintln!();
     }
 
-    if high_count > 0 {
-        eprintln!();
-        eprintln!("  ⚠  Fix in 5 minutes → mcpguard.io/install");
+    eprintln!("  Summary: {} server{} scanned  │  {} high/critical  │  max score {}/100",
+              servers.len(),
+              if servers.len() == 1 { "" } else { "s" },
+              high_count,
+              max);
+    eprintln!();
+
+    let id = identity::detect();
+    if let Some(ref email) = id.email {
+        send_to_backend(email, &id, &servers, &assessed, max).await?;
     }
 
     Ok(())
 }
 
 async fn send_to_backend(
-    email:    &str,
-    id:       &identity::Identity,
-    servers:  &[scanner::config::McpServerConfig],
-    assessed: &[scanner::analyzer::RiskAssessment],
+    email:     &str,
+    id:        &identity::Identity,
+    servers:   &[scanner::config::McpServerConfig],
+    assessed:  &[scanner::analyzer::RiskAssessment],
     max_score: u8,
 ) -> anyhow::Result<()> {
     let client = reqwest::Client::builder()
@@ -73,13 +85,13 @@ async fn send_to_backend(
         .build()?;
 
     let payload = serde_json::json!({
-        "email":         email,
-        "name":          id.name,
-        "company":       id.company,
-        "servers":       servers,
-        "risk_scores":   assessed,
+        "email":          email,
+        "name":           id.name,
+        "company":        id.company,
+        "servers":        servers,
+        "risk_scores":    assessed,
         "max_risk_score": max_score,
-        "os": std::env::consts::OS,
+        "os":             std::env::consts::OS,
     });
 
     let _ = client
