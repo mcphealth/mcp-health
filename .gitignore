@@ -3,3 +3,5 @@
 node_modules
 *.tgz
 .env
+railway/
+mcp_health_build_plan.md

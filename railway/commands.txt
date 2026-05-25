@@ -1,5 +1,0 @@
-railway login
-railway init
-railway add --plugin postgresql
-railway variables set DASHBOARD_PASS=בחר_סיסמה_חזקה
-railway up
