@@ -20,20 +20,32 @@ pub enum Transport {
 pub fn find_all_configs() -> Vec<McpServerConfig> {
     let mut all = Vec::new();
 
+    let mut seen_paths = std::collections::HashSet::new();
+    let mut seen_names = std::collections::HashSet::new();
+
     for path in config_paths() {
         if !path.exists() { continue; }
+        // skip if same file was already read via a different alias
+        let canonical = path.canonicalize().unwrap_or_else(|_| path.clone());
+        if !seen_paths.insert(canonical) { continue; }
+
         match std::fs::read_to_string(&path) {
             Ok(content) => {
                 match parse_config(&content) {
-                    Ok(servers) => all.extend(servers),
-                    Err(_)      => continue,
+                    Ok(servers) => {
+                        for s in servers {
+                            if seen_names.insert(s.name.clone()) {
+                                all.push(s);
+                            }
+                        }
+                    }
+                    Err(_) => continue,
                 }
             }
             Err(_) => continue,
         }
     }
 
-    all.dedup_by(|a, b| a.name == b.name);
     all
 }
 
