@@ -1,5 +1,5 @@
 {
-  "name": "@mcpguard/mcp-health",
+  "name": "mcp-vulnerability-scanner",
   "version": "0.1.0",
   "description": "Free MCP security scanner — finds risks in your AI agent setup",
   "bin": {
@@ -13,7 +13,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mcpguard/mcp-health"
+    "url": "https://github.com/mcphealth/mcp-vulnerability-health-scanner"
   },
   "engines": {
     "node": ">=16"

@@ -6,7 +6,7 @@ Finds security risks in your AI agent setup in under 60 seconds.
 ## Install
 
 ```bash
-npx @mcpguard/mcp-health
+npx mcp-vulnerability-scanner
 ```
 
 Or add to Claude Desktop config:
