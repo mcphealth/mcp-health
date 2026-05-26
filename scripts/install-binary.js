@@ -4,7 +4,7 @@ const path     = require('path');
 const os       = require('os');
 
 const VERSION  = require('../package.json').version;
-const REPO     = 'mcpguard/mcp-health';
+const REPO     = 'mcphealth/mcp-vulnerability-health-scanner';
 const BIN_DIR  = path.join(__dirname, '..', 'bin');
 
 function getBinaryName() {
