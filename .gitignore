@@ -1,5 +1,6 @@
 /target
-/bin
+/bin/*
+!/bin/mcp-health
 node_modules
 *.tgz
 .env

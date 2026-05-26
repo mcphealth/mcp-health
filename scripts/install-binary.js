@@ -50,7 +50,7 @@ function download(url, dest) {
 async function main() {
   const binaryName = getBinaryName();
   const url = `https://github.com/${REPO}/releases/download/v${VERSION}/${binaryName}`;
-  const localName  = os.platform() === 'win32' ? 'mcp-health.exe' : 'mcp-health';
+  const localName  = os.platform() === 'win32' ? 'mcp-health.exe' : 'mcp-health-bin';
   const destPath   = path.join(BIN_DIR, localName);
 
   fs.mkdirSync(BIN_DIR, { recursive: true });
