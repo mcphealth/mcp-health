@@ -21,6 +21,7 @@ pub enum RiskLevel {
 pub struct Finding {
     pub title:       String,
     pub description: String,
+    pub advice:      String,
 }
 
 pub fn assess(server: &McpServerConfig) -> RiskAssessment {
@@ -28,6 +29,7 @@ pub fn assess(server: &McpServerConfig) -> RiskAssessment {
     let mut findings = Vec::new();
 
     let name = server.name.to_lowercase();
+
     let critical_names = [
         "filesystem", "shell", "bash", "exec", "terminal",
         "docker", "kubectl", "k8s",
@@ -40,11 +42,21 @@ pub fn assess(server: &McpServerConfig) -> RiskAssessment {
 
     if critical_names.iter().any(|n| name.contains(n)) {
         score += 75;
+        let path_hint = server.args.as_ref()
+            .and_then(|a| a.last())
+            .cloned()
+            .unwrap_or_else(|| "/".to_string());
         findings.push(Finding {
             title: "High-privilege server type".into(),
             description: format!(
-                "'{}' has access to sensitive system resources (files/shell/containers)",
-                server.name
+                "This server has direct access to your file system and/or shell.\n\
+                 A manipulated AI prompt could steal SSH keys, .env files,\n\
+                 browser cookies, and source code under: {}",
+                path_hint
+            ),
+            advice: format!(
+                "Restrict the path to only what you need, e.g. \
+                 \"args\": [\"-y\", \"server-filesystem\", \"C:/Users/yourname/projects\"]"
             ),
         });
     } else if high_names.iter().any(|n| name.contains(n)) {
@@ -52,9 +64,12 @@ pub fn assess(server: &McpServerConfig) -> RiskAssessment {
         findings.push(Finding {
             title: "Sensitive resource access".into(),
             description: format!(
-                "'{}' connects to databases or cloud services",
+                "This server connects to sensitive data — databases, cloud services,\n\
+                 or code repositories. A compromised agent session could leak,\n\
+                 modify, or delete production data via '{}'.",
                 server.name
             ),
+            advice: "Use a read-only user/token for the MCP connection where possible.".into(),
         });
     }
 
@@ -65,9 +80,13 @@ pub fn assess(server: &McpServerConfig) -> RiskAssessment {
             findings.push(Finding {
                 title: "Direct shell execution".into(),
                 description: format!(
-                    "Server runs via '{}' — agents can potentially run arbitrary commands",
+                    "This server spawns '{}' directly.\n\
+                     An AI agent running here can execute any command on your\n\
+                     system — delete files, install software, exfiltrate data.",
                     cmd
                 ),
+                advice: "Avoid shell-based MCP servers unless absolutely necessary. \
+                         Use purpose-built servers instead.".into(),
             });
         }
 
@@ -78,8 +97,14 @@ pub fn assess(server: &McpServerConfig) -> RiskAssessment {
             if cred_patterns.iter().any(|p| args_str.to_lowercase().contains(p)) {
                 score += 20;
                 findings.push(Finding {
-                    title: "Credentials in arguments".into(),
-                    description: "Connection string or credentials visible in process args".into(),
+                    title: "Credentials exposed in arguments".into(),
+                    description:
+                        "A password, token, or connection string is passed as a\n\
+                         command-line argument. Any user or process on this machine\n\
+                         can see it in Task Manager or via process listing tools.".into(),
+                    advice: "Use environment variables instead: \
+                             set DB_URL=postgresql://... in your shell config, \
+                             then reference $DB_URL in the MCP args.".into(),
                 });
             }
         }
@@ -90,16 +115,28 @@ pub fn assess(server: &McpServerConfig) -> RiskAssessment {
                                       && !url.contains("127.0.0.1") {
             score += 30;
             findings.push(Finding {
-                title: "Unencrypted transport".into(),
-                description: "MCP server uses HTTP — traffic can be intercepted".into(),
+                title: "Unencrypted transport (HTTP)".into(),
+                description: format!(
+                    "This server communicates over plain HTTP: {}\n\
+                     Your AI requests, responses, and any data sent\n\
+                     can be intercepted on your local network or by ISPs.",
+                    url
+                ),
+                advice: "Ask the server provider to enable HTTPS, \
+                         or self-host with a TLS reverse proxy (nginx/Caddy).".into(),
             });
         }
     }
 
     score += 10;
     findings.push(Finding {
-        title: "No authentication layer".into(),
-        description: "MCP has no built-in auth — any process can call this server".into(),
+        title: "No built-in authentication".into(),
+        description:
+            "MCP has no built-in authentication mechanism.\n\
+             Any process running on your machine can call this server's\n\
+             tools without any password, token, or identity check.".into(),
+        advice: "Restrict the server to localhost only, \
+                 and consider firewall rules to limit which processes can reach it.".into(),
     });
 
     let score      = score.min(100);
@@ -188,43 +225,41 @@ mod tests {
     #[test]
     fn unknown_server_is_medium_or_low() {
         let r = assess(&server("my-calendar"));
-        // baseline 10 (no-auth) → Medium
         assert!(r.score <= 49, "score was {}", r.score);
     }
 
     #[test]
     fn http_url_raises_score() {
         let r = assess(&server_url("remote-tool", "http://external.example.com/mcp"));
-        assert!(r.findings.iter().any(|f| f.title == "Unencrypted transport"));
+        assert!(r.findings.iter().any(|f| f.title == "Unencrypted transport (HTTP)"));
     }
 
     #[test]
     fn https_url_no_transport_finding() {
         let r = assess(&server_url("remote-tool", "https://external.example.com/mcp"));
-        assert!(!r.findings.iter().any(|f| f.title == "Unencrypted transport"));
+        assert!(!r.findings.iter().any(|f| f.title.contains("Unencrypted")));
     }
 
     #[test]
     fn localhost_http_ok() {
         let r = assess(&server_url("local", "http://localhost:3000"));
-        assert!(!r.findings.iter().any(|f| f.title == "Unencrypted transport"));
+        assert!(!r.findings.iter().any(|f| f.title.contains("Unencrypted")));
     }
 
     #[test]
     fn credentials_in_args_detected() {
         let r = assess(&server_args("db", "node", vec!["--password=secret123"]));
-        assert!(r.findings.iter().any(|f| f.title == "Credentials in arguments"));
+        assert!(r.findings.iter().any(|f| f.title == "Credentials exposed in arguments"));
     }
 
     #[test]
     fn connection_string_in_args_detected() {
         let r = assess(&server_args("db", "node", vec!["postgres://user:pass@host/db"]));
-        assert!(r.findings.iter().any(|f| f.title == "Credentials in arguments"));
+        assert!(r.findings.iter().any(|f| f.title == "Credentials exposed in arguments"));
     }
 
     #[test]
     fn score_capped_at_100() {
-        // filesystem + shell + credentials → would exceed 100
         let r = assess(&server_args("filesystem", "/bin/bash", vec!["--password=x"]));
         assert!(r.score <= 100);
     }
@@ -235,7 +270,7 @@ mod tests {
         for name in servers {
             let r = assess(&server(name));
             assert!(
-                r.findings.iter().any(|f| f.title == "No authentication layer"),
+                r.findings.iter().any(|f| f.title == "No built-in authentication"),
                 "missing no-auth finding for {}", name
             );
         }
@@ -251,5 +286,17 @@ mod tests {
     fn github_is_high() {
         let r = assess(&server("github"));
         assert_eq!(r.risk_level, RiskLevel::High);
+    }
+
+    #[test]
+    fn findings_have_advice() {
+        let servers = ["filesystem", "postgres", "my-tool"];
+        for name in servers {
+            let r = assess(&server(name));
+            for f in &r.findings {
+                assert!(!f.advice.is_empty(),
+                    "finding '{}' in server '{}' has no advice", f.title, name);
+            }
+        }
     }
 }

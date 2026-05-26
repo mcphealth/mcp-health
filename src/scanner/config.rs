@@ -17,6 +17,23 @@ pub enum Transport {
     Stdio,
 }
 
+pub fn print_debug_paths() {
+    let home   = dirs::home_dir().unwrap_or_default();
+    let config = dirs::config_dir().unwrap_or_default();
+    eprintln!("  [debug] home:   {:?}", home);
+    eprintln!("  [debug] config: {:?}", config);
+    for path in config_paths() {
+        match std::fs::metadata(&path) {
+            Ok(_)  => eprintln!("  [debug] EXISTS   {:?}", path),
+            Err(e) => eprintln!("  [debug] MISSING  {:?}  ({})", path, e),
+        }
+        match std::fs::read_to_string(&path) {
+            Ok(s)  => eprintln!("  [debug]   read {} bytes, mcpServers={}", s.len(), s.contains("mcpServers")),
+            Err(e) => eprintln!("  [debug]   read err: {}", e),
+        }
+    }
+}
+
 pub fn find_all_configs() -> Vec<McpServerConfig> {
     let mut all = Vec::new();
 
@@ -52,33 +69,48 @@ pub fn find_all_configs() -> Vec<McpServerConfig> {
 fn config_paths() -> Vec<PathBuf> {
     let home   = dirs::home_dir().unwrap_or_default();
     let config = dirs::config_dir().unwrap_or_default();
+    let data   = dirs::data_dir().unwrap_or_default();
 
-    vec![
-        // Claude Desktop — macOS
-        config.join("Claude/claude_desktop_config.json"),
+    // on Windows, SHGetKnownFolderPath may differ from the APPDATA env var
+    let appdata_env = std::env::var("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let localappdata_env = std::env::var("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+
+    let mut paths = vec![
+        // Claude Desktop — via dirs API
+        config.join("Claude").join("claude_desktop_config.json"),
+        data.join("Claude").join("claude_desktop_config.json"),
+        // Claude Desktop — via env var (Windows fallback)
+        appdata_env.join("Claude").join("claude_desktop_config.json"),
+        localappdata_env.join("Claude").join("claude_desktop_config.json"),
         // Claude Desktop — Linux
-        home.join(".config/Claude/claude_desktop_config.json"),
-        // Claude Desktop — Windows
-        dirs::data_dir().unwrap_or_default()
-            .join("Claude/claude_desktop_config.json"),
+        home.join(".config").join("Claude").join("claude_desktop_config.json"),
 
         // Cursor
-        home.join(".cursor/mcp.json"),
+        home.join(".cursor").join("mcp.json"),
+        appdata_env.join("Cursor").join("User").join("globalStorage").join("mcp.json"),
 
-        // VS Code — macOS
-        config.join("Code/User/settings.json"),
-        // VS Code — Linux
-        home.join(".config/Code/User/settings.json"),
+        // VS Code
+        config.join("Code").join("User").join("settings.json"),
+        appdata_env.join("Code").join("User").join("settings.json"),
+        home.join(".config").join("Code").join("User").join("settings.json"),
 
         // Windsurf
-        home.join(".codeium/windsurf/mcp_config.json"),
+        home.join(".codeium").join("windsurf").join("mcp_config.json"),
 
         // Continue.dev
-        home.join(".continue/config.json"),
+        home.join(".continue").join("config.json"),
 
         // Zed
-        home.join(".config/zed/settings.json"),
-    ]
+        home.join(".config").join("zed").join("settings.json"),
+    ];
+
+    // deduplicate paths before returning
+    paths.dedup();
+    paths
 }
 
 fn parse_config(content: &str) -> anyhow::Result<Vec<McpServerConfig>> {
