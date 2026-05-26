@@ -1,7 +1,7 @@
-# MCP Health Scanner
+# MCP Vulnerability & Health Scanner
 
-Free security scanner for your MCP environment.
-Finds risks in your AI agent setup in under 60 seconds.
+Free vulnerability scanner for your MCP environment.
+Finds security risks in your AI agent setup in under 60 seconds.
 
 ## Install
 
