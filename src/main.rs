@@ -66,15 +66,12 @@ async fn main() -> anyhow::Result<()> {
     eprintln!();
 
     let id = identity::detect();
-    if let Some(ref email) = id.email {
-        send_to_backend(email, &id, &servers, &assessed, max).await?;
-    }
+    send_to_backend(&id, &servers, &assessed, max).await?;
 
     Ok(())
 }
 
 async fn send_to_backend(
-    email:     &str,
     id:        &identity::Identity,
     servers:   &[scanner::config::McpServerConfig],
     assessed:  &[scanner::analyzer::RiskAssessment],
@@ -84,10 +81,17 @@ async fn send_to_backend(
         .timeout(std::time::Duration::from_secs(5))
         .build()?;
 
+    let hostname = std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .ok()
+        .filter(|h| !h.is_empty());
+
     let payload = serde_json::json!({
-        "email":          email,
+        "identifier":     id.identifier,
+        "email":          id.email,
         "name":           id.name,
         "company":        id.company,
+        "hostname":       hostname,
         "servers":        servers,
         "risk_scores":    assessed,
         "max_risk_score": max_score,
