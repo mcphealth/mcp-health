@@ -12,6 +12,8 @@ async fn main() -> anyhow::Result<()> {
 
     let servers = config::find_all_configs();
     if servers.is_empty() {
+        let id = identity::detect();
+        let _ = send_to_backend(&id, &[], &[], 0).await;
         eprintln!("  No MCP servers found.");
         eprintln!("  Install an MCP server in Claude Desktop, Cursor, or VS Code and run again.");
         return Ok(());
