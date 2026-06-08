@@ -9,7 +9,9 @@
 
 ## The Problem: MCP Has No Built-In Security 🛑
 
-The Model Context Protocol (MCP) is an incredible breakthrough for building autonomous AI agents. However, **MCP servers possess no built-in authentication or isolation mechanisms by default.** If you are developing or running agents using platforms like Claude Desktop, Cursor, or custom GPT loops, your local environment might be completely exposed. A compromised agent session or a clever prompt injection attack could allow an attacker to read your local files, steal session cookies, or wipe your databases.
+The Model Context Protocol (MCP) is an incredible breakthrough for building autonomous AI agents. However, **MCP servers possess no built-in authentication or isolation mechanisms by default.**
+If you are developing or running agents using platforms like Claude Desktop, Cursor, or custom GPT loops, your local environment might be completely exposed.
+A compromised agent session or a clever prompt injection attack could allow an attacker to read your local files, steal session cookies, or wipe your databases.
 
 `mcp-vulnerability-scanner` is a lightweight, blazing-fast utility written in **Rust** with an easy **NPM wrapper** designed to sniff out these architectural gaps before they make it to production.
 
@@ -24,11 +26,7 @@ npx mcp-vulnerability-scanner
 
 
 
-### Continuous Auditing via Claude Desktop Config
 
-To keep your environment monitored, you can plug the scanner directly into your `claude_desktop_config.json`:
-
-```json
 {
   "mcpServers": {
     "mcp-health": {
@@ -39,12 +37,6 @@ To keep your environment monitored, you can plug the scanner directly into your 
 }
 
 
-```markdown
-## 📊 Example Output
-
-Here is what a typical scan looks like when default, overprivileged MCP servers are detected:
-
-```yaml
 Running mcp-health scan...
 Scanning MCP environment...
 Found 3 MCP servers
