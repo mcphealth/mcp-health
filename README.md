@@ -48,13 +48,15 @@ Found 3 MCP servers
        This server has direct access to your file system and/or shell.
        A manipulated AI prompt could steal SSH keys, .env files,
        browser cookies, and source code under: C:/Users
-       💡 Restrict the path to only what you need, e.g. "args": ["-y", "server-filesystem", "C:/Users/yourname/projects"]
+       💡 Restrict the path to only what you need, e.g.
+       //"args": ["-y", "server-filesystem", "C:/Users/yourname/projects"]
 
     └─ No built-in authentication
        MCP has no built-in authentication mechanism.
        Any process running on your machine can call this server's
        tools without any password, token, or identity check.
-       💡 Restrict the server to localhost only, and firewall rules to limit which processes reach it.
+       💡 Restrict the server to localhost only,
+       //and firewall rules to limit which processes reach it.
 
 ──────────────────────────────────────────────
 
