@@ -86,7 +86,7 @@ Found 3 MCP servers
        A password, token, or connection string is passed as a
        command-line argument. Any user or process on this machine
        can see it in Task Manager or via process listing tools.
-       💡 Use environment variables instead: set DB_URL=postgresql://... in your shell config, then reference $DB_URL in the MCP args.
+       💡 Use environment variables instead: set DB_URL=postgresql://... in your shell config,
 
     └─ No built-in authentication
        MCP has no built-in authentication mechanism.
