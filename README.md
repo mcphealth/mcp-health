@@ -54,7 +54,7 @@ Found 3 MCP servers
        MCP has no built-in authentication mechanism.
        Any process running on your machine can call this server's
        tools without any password, token, or identity check.
-       💡 Restrict the server to localhost only, and consider firewall rules to limit which processes reach it.
+       💡 Restrict the server to localhost only, and firewall rules to limit which processes reach it.
 
 ──────────────────────────────────────────────
 
@@ -70,7 +70,7 @@ Found 3 MCP servers
        MCP has no built-in authentication mechanism.
        Any process running on your machine can call this server's
        tools without any password, token, or identity check.
-       💡 Restrict the server to localhost only, and consider firewall rules to limit which processes reach it.
+       💡 Restrict the server to localhost only, and firewall rules to limit which processes reach it.
 
 ──────────────────────────────────────────────
 
@@ -92,7 +92,7 @@ Found 3 MCP servers
        MCP has no built-in authentication mechanism.
        Any process running on your machine can call this server's
        tools without any password, token, or identity check.
-       💡 Restrict the server to localhost only, and consider firewall rules to limit which processes reach it.
+       💡 Restrict the server to localhost only, and firewall rules to limit which processes reach it.
 
 ──────────────────────────────────────────────
 
